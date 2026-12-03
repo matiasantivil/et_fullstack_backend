@@ -46,10 +46,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/productos/**", "/api/v1/categorias/**", "/api/v1/regiones/**").permitAll()
                         .requestMatchers("/api/v1/productos/**", "/api/v1/categorias/**").hasRole(ADMIN)
                         .requestMatchers("/api/v1/usuarios/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mensajes").permitAll()
+                        .requestMatchers("/api/v1/mensajes/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/v1/ordenes/mias").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/ordenes").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/ordenes/**").hasAnyRole(ADMIN, VENDEDOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/ordenes/*/estado").hasAnyRole(ADMIN, VENDEDOR)
                         .requestMatchers("/api/v1/ordenes/**").hasRole(ADMIN)
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e

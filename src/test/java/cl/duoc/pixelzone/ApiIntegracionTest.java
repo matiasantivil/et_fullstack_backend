@@ -70,11 +70,29 @@ class ApiIntegracionTest {
     }
 
     @Test
-    void vendedorCambiaEstadoDeOrdenPeroNoEditaProductos() throws Exception {
+    void vendedorSoloVisualizaOrdenesYProductos() throws Exception {
         String t = token("vendedor@duoc.cl", "vende123");
+        mvc.perform(get("/api/v1/ordenes/1").header("Authorization", "Bearer " + t)).andExpect(status().isOk());
         mvc.perform(put("/api/v1/ordenes/1/estado").param("estado", "ENVIADA").header("Authorization", "Bearer " + t))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("ENVIADA"));
+                .andExpect(status().isForbidden());
         mvc.perform(delete("/api/v1/productos/1").header("Authorization", "Bearer " + t)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void contactoEsPublicoYSoloElAdminLeeLosMensajes() throws Exception {
+        mvc.perform(post("/api/v1/mensajes").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Ana\",\"correo\":\"ana@gmail.com\",\"comentario\":\"Hola\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/mensajes").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Ana\",\"correo\":\"ana@hotmail.com\",\"comentario\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.correo").exists())
+                .andExpect(jsonPath("$.errores.comentario").exists());
+        String cliente = token("cliente@gmail.com", "cliente1");
+        mvc.perform(get("/api/v1/mensajes").header("Authorization", "Bearer " + cliente)).andExpect(status().isForbidden());
+        String admin = token("admin@duoc.cl", "admin123");
+        mvc.perform(get("/api/v1/mensajes").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].nombre").value("Ana"));
     }
 
     @Test
