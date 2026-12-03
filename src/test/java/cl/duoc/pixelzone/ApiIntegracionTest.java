@@ -1,0 +1,71 @@
+package cl.duoc.pixelzone;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ApiIntegracionTest {
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    ObjectMapper json;
+
+    private String token(String correo, String clave) throws Exception {
+        String r = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"correo\":\"" + correo + "\",\"password\":\"" + clave + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return json.readTree(r).get("accessToken").asText();
+    }
+
+    @Test
+    void catalogoEsPublico() throws Exception {
+        mvc.perform(get("/api/v1/productos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(8));
+    }
+
+    @Test
+    void loginConCredencialesIncorrectasDevuelve401() throws Exception {
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"correo\":\"admin@duoc.cl\",\"password\":\"malaclave\"}")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void crearProductoSinTokenDevuelve401() throws Exception {
+        mvc.perform(post("/api/v1/productos").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void vendedorPuedeVerOrdenesPeroNoUsuarios() throws Exception {
+        String t = token("vendedor@duoc.cl", "vende123");
+        mvc.perform(get("/api/v1/ordenes").header("Authorization", "Bearer " + t)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/usuarios").header("Authorization", "Bearer " + t)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void productoInvalidoDevuelveErroresPorCampo() throws Exception {
+        String t = token("admin@duoc.cl", "admin123");
+        mvc.perform(post("/api/v1/productos").header("Authorization", "Bearer " + t).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\":\"AB\",\"nombre\":\"\",\"precio\":-1,\"stock\":1,\"categoriaId\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.codigo").exists())
+                .andExpect(jsonPath("$.errores.precio").exists());
+    }
+
+    @Test
+    void compraSinStockEsRechazada() throws Exception {
+        String t = token("cliente@gmail.com", "cliente1");
+        mvc.perform(post("/api/v1/ordenes").header("Authorization", "Bearer " + t).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"productoId\":6,\"cantidad\":1}],\"direccionEnvio\":\"Calle 1\",\"comunaId\":1001}"))
+                .andExpect(status().isConflict());
+    }
+}
