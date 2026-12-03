@@ -88,7 +88,7 @@ exception/    Manejo centralizado de errores en JSON
 mvn test
 ```
 
-Incluye pruebas del validador de RUN y pruebas de integración con MockMvc (catálogo público, login, permisos por rol, validaciones, regla de stock, contacto y productos con órdenes). Resultado: 12 pruebas, 0 fallas.
+Incluye pruebas del validador de RUN y pruebas de integración con MockMvc (catálogo público, login, permisos por rol, validaciones, regla de stock, contacto y productos con órdenes). Resultado: 26 pruebas, 0 fallas (incluye pruebas unitarias de JwtService y de las reglas de negocio de productos y órdenes).
 
 ## Documentación
 
