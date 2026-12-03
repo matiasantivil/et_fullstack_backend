@@ -94,10 +94,11 @@ Incluye pruebas del validador de RUN y pruebas de integraci처n con MockMvc (cat�
 
 ## Flujo de trabajo en Git
 
-- `main` tiene siempre la versi처n estable; cada cambio se hace en una rama propia (`feature/*`, `fix/*`, `test/*`, `docs/*`, `ci/*`) y se integra con merge.
+- `main` tiene siempre la versi처n estable; cada cambio se hace en una rama propia (`feature/*`, `fix/*`, `test/*`, `docs/*`, `ci/*`) y se integra con merge mediante un pull request, solo cuando las pruebas de GitHub Actions pasan.
 - Los mensajes de commit siguen el formato `tipo(alcance): descripci처n`.
 - Las mejoras se registran como [issues](https://github.com/matiasantivil/et_fullstack_backend/issues?q=is%3Aissue) y se cierran desde el [pull request](https://github.com/matiasantivil/et_fullstack_backend/pulls?q=is%3Apr) que las resuelve.
 - [GitHub Actions](https://github.com/matiasantivil/et_fullstack_backend/actions) corre `mvn test` (perfil H2) y el empaquetado en cada push a `main` y en cada pull request.
+- Proyecto individual: todos los commits son del autor. El archivo `.mailmap` agrupa las tres identidades de Git que se usaron (`git shortlog -sne`).
 
 ## Documentaci처n
 
