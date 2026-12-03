@@ -76,4 +76,13 @@ class ApiIntegracionTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("ENVIADA"));
         mvc.perform(delete("/api/v1/productos/1").header("Authorization", "Bearer " + t)).andExpect(status().isForbidden());
     }
+
+    @Test
+    void noSeEliminaUnProductoConOrdenes() throws Exception {
+        String t = token("admin@duoc.cl", "admin123");
+        String orden = mvc.perform(get("/api/v1/ordenes/1").header("Authorization", "Bearer " + t))
+                .andReturn().getResponse().getContentAsString();
+        long productoId = json.readTree(orden).get("detalles").get(0).get("productoId").asLong();
+        mvc.perform(delete("/api/v1/productos/" + productoId).header("Authorization", "Bearer " + t)).andExpect(status().isConflict());
+    }
 }

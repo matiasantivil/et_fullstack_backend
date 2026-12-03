@@ -5,6 +5,7 @@ import cl.duoc.pixelzone.exception.RecursoNoEncontradoException;
 import cl.duoc.pixelzone.exception.ReglaNegocioException;
 import cl.duoc.pixelzone.model.Producto;
 import cl.duoc.pixelzone.repository.CategoriaRepository;
+import cl.duoc.pixelzone.repository.OrdenRepository;
 import cl.duoc.pixelzone.repository.ProductoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,10 +18,12 @@ public class ProductoService {
 
     private final ProductoRepository productos;
     private final CategoriaRepository categorias;
+    private final OrdenRepository ordenes;
 
-    public ProductoService(ProductoRepository productos, CategoriaRepository categorias) {
+    public ProductoService(ProductoRepository productos, CategoriaRepository categorias, OrdenRepository ordenes) {
         this.productos = productos;
         this.categorias = categorias;
+        this.ordenes = ordenes;
     }
 
     @Transactional(readOnly = true)
@@ -60,6 +63,10 @@ public class ProductoService {
     }
 
     public void eliminar(Long id) {
+        // Un producto que ya aparece en órdenes no se borra para no perder el historial de ventas.
+        if (ordenes.existsByDetallesProductoId(id)) {
+            throw new ReglaNegocioException("No se puede eliminar un producto que ya tiene órdenes; deja su stock en 0");
+        }
         productos.delete(obtener(id));
     }
 
