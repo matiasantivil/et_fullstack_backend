@@ -49,7 +49,7 @@ public class OrdenController {
         return servicio.obtener(id);
     }
 
-    @Operation(summary = "Cambia el estado de una orden (ADMINISTRADOR)")
+    @Operation(summary = "Cambia el estado de una orden (ADMINISTRADOR y VENDEDOR)")
     @PutMapping("/{id}/estado")
     public OrdenResponse estado(@PathVariable Long id, @RequestParam EstadoOrden estado) {
         return servicio.cambiarEstado(id, estado);

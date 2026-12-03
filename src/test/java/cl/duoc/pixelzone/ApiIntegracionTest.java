@@ -68,4 +68,12 @@ class ApiIntegracionTest {
                         .content("{\"items\":[{\"productoId\":6,\"cantidad\":1}],\"direccionEnvio\":\"Calle 1\",\"comunaId\":1001}"))
                 .andExpect(status().isConflict());
     }
+
+    @Test
+    void vendedorCambiaEstadoDeOrdenPeroNoEditaProductos() throws Exception {
+        String t = token("vendedor@duoc.cl", "vende123");
+        mvc.perform(put("/api/v1/ordenes/1/estado").param("estado", "ENVIADA").header("Authorization", "Bearer " + t))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("ENVIADA"));
+        mvc.perform(delete("/api/v1/productos/1").header("Authorization", "Bearer " + t)).andExpect(status().isForbidden());
+    }
 }
