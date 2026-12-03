@@ -71,7 +71,7 @@ exception/    Manejo centralizado de errores en JSON
 | POST | `/api/v1/ordenes` | Autenticado (checkout) |
 | GET | `/api/v1/ordenes/mias` | Autenticado |
 | GET | `/api/v1/ordenes`, `/{id}` | ADMINISTRADOR, VENDEDOR |
-| PUT | `/api/v1/ordenes/{id}/estado` | ADMINISTRADOR |
+| PUT | `/api/v1/ordenes/{id}/estado` | ADMINISTRADOR, VENDEDOR |
 
 ## Seguridad
 

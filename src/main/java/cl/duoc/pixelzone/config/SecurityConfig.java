@@ -49,6 +49,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/ordenes/mias").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/ordenes").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/ordenes/**").hasAnyRole(ADMIN, VENDEDOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/ordenes/*/estado").hasAnyRole(ADMIN, VENDEDOR)
                         .requestMatchers("/api/v1/ordenes/**").hasRole(ADMIN)
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e

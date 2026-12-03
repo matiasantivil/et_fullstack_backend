@@ -86,6 +86,10 @@ public class OrdenService {
 
     public OrdenResponse cambiarEstado(Long id, EstadoOrden estado) {
         Orden o = ordenes.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Orden no encontrada"));
+        // Al rechazar una orden se devuelve el stock que se había descontado.
+        if (estado == EstadoOrden.RECHAZADA && o.getEstado() != EstadoOrden.RECHAZADA) {
+            o.getDetalles().forEach(d -> d.getProducto().setStock(d.getProducto().getStock() + d.getCantidad()));
+        }
         o.setEstado(estado);
         return OrdenResponse.de(o);
     }
