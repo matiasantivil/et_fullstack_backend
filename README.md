@@ -1,5 +1,7 @@
 # PixelZone · Backend (API REST)
 
+[![Pruebas backend](https://github.com/matiasantivil/et_fullstack_backend/actions/workflows/pruebas.yml/badge.svg)](https://github.com/matiasantivil/et_fullstack_backend/actions/workflows/pruebas.yml)
+
 API REST de la tienda online de videojuegos **PixelZone**, asignatura **DSY1104 Desarrollo Fullstack II** (Duoc UC).
 Construida con **Spring Boot 3**, **Spring Data JPA**, **Spring Security + JWT** y documentada con **Swagger (springdoc-openapi)**.
 
@@ -89,6 +91,13 @@ mvn test
 ```
 
 Incluye pruebas del validador de RUN y pruebas de integración con MockMvc (catálogo público, login, permisos por rol, validaciones, regla de stock, contacto y productos con órdenes). Resultado: 12 pruebas, 0 fallas.
+
+## Flujo de trabajo en Git
+
+- `main` tiene siempre la versión estable; cada cambio se hace en una rama propia (`feature/*`, `fix/*`, `test/*`, `docs/*`, `ci/*`) y se integra con merge.
+- Los mensajes de commit siguen el formato `tipo(alcance): descripción`.
+- Las mejoras se registran como [issues](https://github.com/matiasantivil/et_fullstack_backend/issues?q=is%3Aissue) y se cierran desde el [pull request](https://github.com/matiasantivil/et_fullstack_backend/pulls?q=is%3Apr) que las resuelve.
+- [GitHub Actions](https://github.com/matiasantivil/et_fullstack_backend/actions) corre `mvn test` (perfil H2) y el empaquetado en cada push a `main` y en cada pull request.
 
 ## Documentación
 
