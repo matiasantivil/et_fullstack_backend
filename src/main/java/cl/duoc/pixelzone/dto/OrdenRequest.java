@@ -1,5 +1,6 @@
 package cl.duoc.pixelzone.dto;
 
+import cl.duoc.pixelzone.model.MetodoEntrega;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -14,7 +15,19 @@ public record OrdenRequest(
         String direccionEnvio,
 
         @NotNull(message = "La comuna es obligatoria")
-        Long comunaId) {
+        Long comunaId,
+
+        /** Opcional: si no se envía se asume DESPACHO. */
+        MetodoEntrega metodoEntrega) {
+
+    /** Constructor sin método de entrega (compatibilidad): se asume despacho a domicilio. */
+    public OrdenRequest(List<Item> items, String direccionEnvio, Long comunaId) {
+        this(items, direccionEnvio, comunaId, null);
+    }
+
+    public MetodoEntrega metodoEntregaODefecto() {
+        return metodoEntrega == null ? MetodoEntrega.DESPACHO : metodoEntrega;
+    }
 
     public record Item(
             @NotNull(message = "El producto es obligatorio") Long productoId,

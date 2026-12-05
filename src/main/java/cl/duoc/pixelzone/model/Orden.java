@@ -30,12 +30,23 @@ public class Orden {
     @JoinColumn(name = "comuna_id")
     private Comuna comuna;
 
+    // varchar (no enum nativo de MySQL) para poder agregar estados sin migrar la columna.
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 20, columnDefinition = "varchar(20)")
     private EstadoOrden estado;
 
+    /** Total a pagar: subtotal de productos + costo de envío. */
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "metodo_entrega", length = 20, columnDefinition = "varchar(20)")
+    private MetodoEntrega metodoEntrega = MetodoEntrega.DESPACHO;
+
+    @Builder.Default
+    @Column(name = "costo_envio", precision = 12, scale = 2)
+    private BigDecimal costoEnvio = BigDecimal.ZERO;
 
     @Builder.Default
     @OneToMany(mappedBy = "orden", cascade = CascadeType.ALL, orphanRemoval = true)

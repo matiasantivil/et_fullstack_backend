@@ -6,6 +6,8 @@ import cl.duoc.pixelzone.dto.ProductoRequest;
 import cl.duoc.pixelzone.exception.RecursoNoEncontradoException;
 import cl.duoc.pixelzone.exception.ReglaNegocioException;
 import cl.duoc.pixelzone.model.EstadoOrden;
+import cl.duoc.pixelzone.model.MetodoEntrega;
+import org.springframework.security.access.AccessDeniedException;
 import cl.duoc.pixelzone.model.Producto;
 import cl.duoc.pixelzone.repository.ComunaRepository;
 import cl.duoc.pixelzone.repository.ProductoRepository;
@@ -62,7 +64,9 @@ class ReglasNegocioTest {
         OrdenResponse r = ordenService.crear(orden(new OrdenRequest.Item(producto.getId(), 2)), CLIENTE);
 
         assertThat(r.estado()).isEqualTo(EstadoOrden.PAGADA);
-        assertThat(r.total()).isEqualByComparingTo(producto.getPrecioFinal().multiply(BigDecimal.valueOf(2)));
+        BigDecimal subtotal = producto.getPrecioFinal().multiply(BigDecimal.valueOf(2));
+        assertThat(r.subtotal()).isEqualByComparingTo(subtotal);
+        assertThat(r.total()).isEqualByComparingTo(subtotal.add(r.costoEnvio()));
         assertThat(productos.findById(producto.getId()).orElseThrow().getStock()).isEqualTo(stockInicial - 2);
     }
 
@@ -127,5 +131,53 @@ class ReglasNegocioTest {
     @Test
     void stockCriticoSoloIncluyeProductosConAlerta() {
         assertThat(productoService.stockCritico()).allMatch(Producto::isAlertaStock);
+    }
+
+    @Test
+    void despachoCobraEnvioBajoElMontoMinimoYRetiroEsGratis() {
+        assertThat(OrdenService.costoEnvio(MetodoEntrega.DESPACHO, new BigDecimal("10000"))).isEqualByComparingTo("3990");
+        assertThat(OrdenService.costoEnvio(MetodoEntrega.DESPACHO, new BigDecimal("50000"))).isEqualByComparingTo("0");
+        assertThat(OrdenService.costoEnvio(MetodoEntrega.RETIRO_TIENDA, new BigDecimal("10000"))).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void retiroEnTiendaNoSumaEnvioAlTotal() {
+        OrdenRequest req = new OrdenRequest(List.of(new OrdenRequest.Item(producto.getId(), 1)), "Los Carrera 555",
+                comunaId, MetodoEntrega.RETIRO_TIENDA);
+        OrdenResponse r = ordenService.crear(req, CLIENTE);
+        assertThat(r.metodoEntrega()).isEqualTo(MetodoEntrega.RETIRO_TIENDA);
+        assertThat(r.costoEnvio()).isEqualByComparingTo("0");
+        assertThat(r.total()).isEqualByComparingTo(producto.getPrecioFinal());
+    }
+
+    @Test
+    void clienteCancelaSuOrdenYRecuperaElStock() {
+        int stockInicial = producto.getStock();
+        Long id = ordenService.crear(orden(new OrdenRequest.Item(producto.getId(), 2)), CLIENTE).id();
+
+        OrdenResponse cancelada = ordenService.cancelarPorCliente(id, CLIENTE);
+
+        assertThat(cancelada.estado()).isEqualTo(EstadoOrden.CANCELADA);
+        assertThat(productos.findById(producto.getId()).orElseThrow().getStock()).isEqualTo(stockInicial);
+    }
+
+    @Test
+    void noSePuedeCancelarUnaOrdenAjenaNiUnaYaEnviada() {
+        Long id = ordenService.crear(orden(new OrdenRequest.Item(producto.getId(), 1)), CLIENTE).id();
+        assertThatThrownBy(() -> ordenService.cancelarPorCliente(id, "otro@gmail.com"))
+                .isInstanceOf(AccessDeniedException.class);
+
+        ordenService.cambiarEstado(id, EstadoOrden.ENVIADA);
+        assertThatThrownBy(() -> ordenService.cancelarPorCliente(id, CLIENTE))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("no han sido enviadas");
+    }
+
+    @Test
+    void unaOrdenAnuladaNoPuedeReactivarse() {
+        Long id = ordenService.crear(orden(new OrdenRequest.Item(producto.getId(), 1)), CLIENTE).id();
+        ordenService.cambiarEstado(id, EstadoOrden.RECHAZADA);
+        assertThatThrownBy(() -> ordenService.cambiarEstado(id, EstadoOrden.ENVIADA))
+                .isInstanceOf(ReglaNegocioException.class);
     }
 }

@@ -1,5 +1,7 @@
 package cl.duoc.pixelzone.service;
 
+import cl.duoc.pixelzone.dto.CambioPasswordRequest;
+import cl.duoc.pixelzone.dto.PerfilRequest;
 import cl.duoc.pixelzone.dto.UsuarioRequest;
 import cl.duoc.pixelzone.dto.UsuarioResponse;
 import cl.duoc.pixelzone.exception.RecursoNoEncontradoException;
@@ -74,6 +76,32 @@ public class UsuarioService {
         if (req.rol() != null) u.setRol(req.rol());
         if (req.password() != null && !req.password().isBlank()) u.setPassword(encoder.encode(req.password()));
         return UsuarioResponse.de(u);
+    }
+
+    /** El usuario autenticado actualiza sus propios datos (no puede cambiar RUN, correo ni rol). */
+    public UsuarioResponse actualizarPerfil(String correo, PerfilRequest req) {
+        Usuario u = buscarPorCorreo(correo);
+        u.setNombre(req.nombre().trim());
+        u.setApellidos(req.apellidos().trim());
+        u.setFechaNacimiento(req.fechaNacimiento());
+        u.setDireccion(req.direccion().trim());
+        u.setComuna(comunas.findById(req.comunaId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("La comuna no existe")));
+        return UsuarioResponse.de(u);
+    }
+
+    /** Cambia la contraseña solo si la actual es correcta. */
+    public void cambiarPassword(String correo, CambioPasswordRequest req) {
+        Usuario u = buscarPorCorreo(correo);
+        if (!encoder.matches(req.actual(), u.getPassword())) {
+            throw new ReglaNegocioException("La contraseña actual no es correcta");
+        }
+        u.setPassword(encoder.encode(req.nueva()));
+    }
+
+    private Usuario buscarPorCorreo(String correo) {
+        return usuarios.findByCorreoIgnoreCase(correo)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
     }
 
     public void eliminar(Long id, String correoSolicitante) {

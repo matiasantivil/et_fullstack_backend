@@ -63,19 +63,28 @@ exception/    Manejo centralizado de errores en JSON
 | POST | `/api/v1/auth/login` | Público |
 | POST | `/api/v1/auth/registro` | Público (crea CLIENTE) |
 | POST | `/api/v1/auth/refresh` | Público (requiere refresh token) |
-| GET | `/api/v1/auth/perfil` | Autenticado |
+| GET/PUT | `/api/v1/auth/perfil` | Autenticado (ver y editar sus datos) |
+| PUT | `/api/v1/auth/password` | Autenticado (exige la contraseña actual) |
 | GET | `/api/v1/productos`, `/{id}`, `/ofertas`, `/stock-critico` | Público |
 | POST/PUT/DELETE | `/api/v1/productos` | ADMINISTRADOR |
 | GET | `/api/v1/categorias` | Público |
 | POST/DELETE | `/api/v1/categorias` | ADMINISTRADOR |
 | GET | `/api/v1/regiones`, `/{id}/comunas` | Público |
 | GET/POST/PUT/DELETE | `/api/v1/usuarios` | ADMINISTRADOR |
-| POST | `/api/v1/ordenes` | Autenticado (checkout) |
+| POST | `/api/v1/ordenes` | ADMINISTRADOR, CLIENTE (checkout con método de entrega) |
 | GET | `/api/v1/ordenes/mias` | Autenticado |
+| PUT | `/api/v1/ordenes/{id}/cancelar` | Dueño de la orden, solo si está PAGADA |
 | GET | `/api/v1/ordenes`, `/{id}` | ADMINISTRADOR, VENDEDOR |
 | PUT | `/api/v1/ordenes/{id}/estado` | ADMINISTRADOR |
 | POST | `/api/v1/mensajes` | Público (formulario de contacto) |
 | GET | `/api/v1/mensajes` | ADMINISTRADOR |
+
+## Reglas de la tienda
+
+- **Entrega:** despacho a domicilio $3.990 (gratis desde $50.000 en productos) o retiro en tienda gratis. El costo lo calcula el servidor.
+- **Estados de una orden:** PAGADA → ENVIADA → ENTREGADA. El cliente puede **cancelar** mientras está PAGADA y el administrador puede **rechazar**; en ambos casos el stock vuelve al inventario una sola vez y la orden no se puede reactivar.
+- **Stock sin sobreventa:** al comprar, cada producto se lee con bloqueo de escritura (`SELECT … FOR UPDATE`) en orden de id, así dos compras simultáneas no venden la misma unidad.
+- **Perfil:** cada usuario edita sus datos y cambia su contraseña; RUN, correo y rol solo los cambia el administrador.
 
 ## Seguridad
 
@@ -83,6 +92,7 @@ exception/    Manejo centralizado de errores en JSON
 - `accessToken` (15 min) en el header `Authorization: Bearer <token>`.
 - `refreshToken` (7 días) para renovar la sesión en `/auth/refresh` sin volver a ingresar la contraseña.
 - API sin estado (stateless) y respuestas 401/403 en JSON.
+- Doble barrera de permisos: reglas por URL en `SecurityConfig` y `@PreAuthorize` en los métodos de los controladores (`@EnableMethodSecurity`).
 
 ## Pruebas
 
@@ -90,7 +100,7 @@ exception/    Manejo centralizado de errores en JSON
 mvn test
 ```
 
-Incluye pruebas del validador de RUN y pruebas de integración con MockMvc (catálogo público, login, permisos por rol, validaciones, regla de stock, contacto y productos con órdenes). Resultado: 26 pruebas, 0 fallas (incluye pruebas unitarias de JwtService y de las reglas de negocio de productos y órdenes).
+Incluye pruebas del validador de RUN y pruebas de integración con MockMvc (catálogo público, login, permisos por rol, validaciones, regla de stock, contacto, productos con órdenes, perfil, cambio de contraseña y cancelación de órdenes). Resultado: 37 pruebas, 0 fallas (incluye pruebas unitarias de JwtService y de las reglas de negocio de productos y órdenes).
 
 ## Flujo de trabajo en Git
 

@@ -4,6 +4,7 @@ import cl.duoc.pixelzone.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -37,6 +38,12 @@ public class ManejadorErrores {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> credenciales(BadCredentialsException ex) {
         return responder(HttpStatus.UNAUTHORIZED, ex.getMessage(), null);
+    }
+
+    /** Lanzada por @PreAuthorize cuando el rol del usuario no tiene permiso para el método. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> sinPermiso(AccessDeniedException ex) {
+        return responder(HttpStatus.FORBIDDEN, "No tienes permisos para esta acción", null);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

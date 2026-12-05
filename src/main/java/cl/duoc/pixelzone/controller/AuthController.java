@@ -4,6 +4,9 @@ import cl.duoc.pixelzone.dto.*;
 import cl.duoc.pixelzone.service.AuthService;
 import cl.duoc.pixelzone.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -44,7 +47,35 @@ public class AuthController {
 
     @Operation(summary = "Datos del usuario autenticado")
     @GetMapping("/perfil")
+    @SecurityRequirement(name = "bearerAuth")
     public UsuarioResponse perfil(Authentication authentication) {
         return usuarios.obtenerPorCorreo(authentication.getName());
+    }
+
+    @Operation(summary = "Actualiza los datos del usuario autenticado",
+               description = "Permite cambiar nombre, apellidos, fecha de nacimiento y dirección. RUN, correo y rol no se modifican aquí.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Perfil actualizado"),
+        @ApiResponse(responseCode = "400", description = "Datos inválidos"),
+        @ApiResponse(responseCode = "401", description = "Token ausente o inválido")
+    })
+    @PutMapping("/perfil")
+    @SecurityRequirement(name = "bearerAuth")
+    public UsuarioResponse actualizarPerfil(@Valid @RequestBody PerfilRequest req, Authentication authentication) {
+        return usuarios.actualizarPerfil(authentication.getName(), req);
+    }
+
+    @Operation(summary = "Cambia la contraseña del usuario autenticado", description = "Exige la contraseña actual.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Contraseña cambiada"),
+        @ApiResponse(responseCode = "400", description = "La nueva contraseña no cumple el largo (4 a 10)"),
+        @ApiResponse(responseCode = "401", description = "Token ausente o inválido"),
+        @ApiResponse(responseCode = "409", description = "La contraseña actual no es correcta")
+    })
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @SecurityRequirement(name = "bearerAuth")
+    public void cambiarPassword(@Valid @RequestBody CambioPasswordRequest req, Authentication authentication) {
+        usuarios.cambiarPassword(authentication.getName(), req);
     }
 }

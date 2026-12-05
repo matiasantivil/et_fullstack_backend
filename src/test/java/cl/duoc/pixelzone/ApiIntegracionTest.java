@@ -103,4 +103,67 @@ class ApiIntegracionTest {
         long productoId = json.readTree(orden).get("detalles").get(0).get("productoId").asLong();
         mvc.perform(delete("/api/v1/productos/" + productoId).header("Authorization", "Bearer " + t)).andExpect(status().isConflict());
     }
+
+    @Test
+    void vendedorNoPuedeComprar() throws Exception {
+        String t = token("vendedor@duoc.cl", "vende123");
+        mvc.perform(post("/api/v1/ordenes").header("Authorization", "Bearer " + t).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"productoId\":1,\"cantidad\":1}],\"direccionEnvio\":\"Calle 1\",\"comunaId\":1001}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void clienteSoloVeSusOrdenes() throws Exception {
+        String t = token("cliente@gmail.com", "cliente1");
+        mvc.perform(get("/api/v1/ordenes/mias").header("Authorization", "Bearer " + t)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/ordenes").header("Authorization", "Bearer " + t)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/ordenes/1").header("Authorization", "Bearer " + t)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ordenesSinTokenDevuelve401() throws Exception {
+        mvc.perform(get("/api/v1/ordenes/mias")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void perfilRequiereTokenYSePuedeEditar() throws Exception {
+        mvc.perform(get("/api/v1/auth/perfil")).andExpect(status().isUnauthorized());
+        String t = token("cliente@gmail.com", "cliente1");
+        String perfil = mvc.perform(get("/api/v1/auth/perfil").header("Authorization", "Bearer " + t))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        long comunaId = json.readTree(perfil).get("comunaId").asLong();
+        mvc.perform(put("/api/v1/auth/perfil").header("Authorization", "Bearer " + t).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Camila\",\"apellidos\":\"Rojas Díaz\",\"comunaId\":" + comunaId
+                                + ",\"direccion\":\"Av. Nueva 123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.direccion").value("Av. Nueva 123"))
+                .andExpect(jsonPath("$.correo").value("cliente@gmail.com"));
+    }
+
+    @Test
+    void cambioDePasswordExigeLaActual() throws Exception {
+        String t = token("vendedor@duoc.cl", "vende123");
+        mvc.perform(put("/api/v1/auth/password").header("Authorization", "Bearer " + t).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"actual\":\"incorrecta\",\"nueva\":\"nueva123\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(put("/api/v1/auth/password").header("Authorization", "Bearer " + t).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"actual\":\"vende123\",\"nueva\":\"x\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void clienteNoPuedeCancelarOrdenesAjenas() throws Exception {
+        String admin = token("admin@duoc.cl", "admin123");
+        String orden = mvc.perform(post("/api/v1/ordenes").header("Authorization", "Bearer " + admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"productoId\":1,\"cantidad\":1}],\"direccionEnvio\":\"Calle 1\",\"comunaId\":1001,\"metodoEntrega\":\"RETIRO_TIENDA\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.costoEnvio").value(0))
+                .andReturn().getResponse().getContentAsString();
+        long id = json.readTree(orden).get("id").asLong();
+        String cliente = token("cliente@gmail.com", "cliente1");
+        mvc.perform(put("/api/v1/ordenes/" + id + "/cancelar").header("Authorization", "Bearer " + cliente))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/ordenes/" + id + "/cancelar").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("CANCELADA"));
+    }
 }

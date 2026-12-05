@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -24,12 +25,15 @@ import java.util.List;
  * - Sin sesión en el servidor (stateless): cada solicitud trae su JWT.
  * - Rutas públicas: autenticación, catálogo (lectura), regiones y Swagger.
  * - ADMINISTRADOR: acceso total. VENDEDOR: lectura de productos y órdenes. CLIENTE: comprar y ver sus órdenes.
+ * - @EnableMethodSecurity activa @PreAuthorize en los controladores: segunda barrera de permisos además de estas reglas por URL.
  */
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private static final String ADMIN = "ADMINISTRADOR";
     private static final String VENDEDOR = "VENDEDOR";
+    private static final String CLIENTE = "CLIENTE";
 
     @Value("${app.cors.origenes}")
     private List<String> origenes;
@@ -42,6 +46,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/h2-console/**").permitAll()
+                        .requestMatchers("/api/v1/auth/perfil", "/api/v1/auth/password").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/productos/**", "/api/v1/categorias/**", "/api/v1/regiones/**").permitAll()
                         .requestMatchers("/api/v1/productos/**", "/api/v1/categorias/**").hasRole(ADMIN)
@@ -49,7 +54,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/mensajes").permitAll()
                         .requestMatchers("/api/v1/mensajes/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/v1/ordenes/mias").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/ordenes").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ordenes").hasAnyRole(ADMIN, CLIENTE)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/ordenes/*/cancelar").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/ordenes/**").hasAnyRole(ADMIN, VENDEDOR)
                         .requestMatchers("/api/v1/ordenes/**").hasRole(ADMIN)
                         .anyRequest().authenticated())
