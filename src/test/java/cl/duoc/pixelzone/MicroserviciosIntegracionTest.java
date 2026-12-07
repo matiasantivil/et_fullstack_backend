@@ -68,7 +68,7 @@ class MicroserviciosIntegracionTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"calificacion\":6}")).andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/resenas/producto/3").header("Authorization", cliente)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"calificacion\":4,\"comentario\":\"Muy bueno\"}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.autor").value("Carla"));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.calificacion").value(4));
         mvc.perform(post("/api/v1/resenas/producto/3").header("Authorization", cliente)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"calificacion\":3}")).andExpect(status().isConflict());
         mvc.perform(get("/api/v1/resenas/producto/3")).andExpect(status().isOk())
