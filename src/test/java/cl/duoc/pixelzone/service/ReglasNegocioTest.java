@@ -151,6 +151,27 @@ class ReglasNegocioTest {
     }
 
     @Test
+    void cuponValidoDescuentaDelSubtotalYQuedaEnLaOrden() {
+        OrdenRequest req = new OrdenRequest(List.of(new OrdenRequest.Item(producto.getId(), 1)), "Los Carrera 555",
+                comunaId, MetodoEntrega.RETIRO_TIENDA, "duoc10");
+        OrdenResponse r = ordenService.crear(req, CLIENTE);
+        BigDecimal subtotal = producto.getPrecioFinal();
+        BigDecimal descuento = subtotal.multiply(BigDecimal.TEN).divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.DOWN);
+        assertThat(r.codigoCupon()).isEqualTo("DUOC10");
+        assertThat(r.subtotal()).isEqualByComparingTo(subtotal);
+        assertThat(r.descuento()).isEqualByComparingTo(descuento);
+        assertThat(r.total()).isEqualByComparingTo(subtotal.subtract(descuento));
+    }
+
+    @Test
+    void cuponInexistenteRechazaLaOrden() {
+        assertThatThrownBy(() -> ordenService.crear(new OrdenRequest(List.of(new OrdenRequest.Item(producto.getId(), 1)),
+                "Los Carrera 555", comunaId, null, "NOEXISTE"), CLIENTE))
+                .isInstanceOf(RecursoNoEncontradoException.class)
+                .hasMessageContaining("Cupón no encontrado");
+    }
+
+    @Test
     void clienteCancelaSuOrdenYRecuperaElStock() {
         int stockInicial = producto.getStock();
         Long id = ordenService.crear(orden(new OrdenRequest.Item(producto.getId(), 2)), CLIENTE).id();

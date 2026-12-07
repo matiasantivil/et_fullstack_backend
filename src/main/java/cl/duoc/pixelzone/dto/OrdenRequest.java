@@ -18,11 +18,24 @@ public record OrdenRequest(
         Long comunaId,
 
         /** Opcional: si no se envía se asume DESPACHO. */
-        MetodoEntrega metodoEntrega) {
+        MetodoEntrega metodoEntrega,
+
+        /** Opcional: código de un cupón de descuento (microservicio de Cupones). */
+        @Size(max = 30, message = "El código del cupón no puede superar 30 caracteres")
+        String codigoCupon) {
 
     /** Constructor sin método de entrega (compatibilidad): se asume despacho a domicilio. */
     public OrdenRequest(List<Item> items, String direccionEnvio, Long comunaId) {
-        this(items, direccionEnvio, comunaId, null);
+        this(items, direccionEnvio, comunaId, null, null);
+    }
+
+    /** Constructor sin cupón. */
+    public OrdenRequest(List<Item> items, String direccionEnvio, Long comunaId, MetodoEntrega metodoEntrega) {
+        this(items, direccionEnvio, comunaId, metodoEntrega, null);
+    }
+
+    public boolean tieneCupon() {
+        return codigoCupon != null && !codigoCupon.isBlank();
     }
 
     public MetodoEntrega metodoEntregaODefecto() {
