@@ -73,7 +73,7 @@ La API está organizada en **16 microservicios** dentro del mismo proyecto Sprin
 | 8 | Blog | `/api/v1/blog` | Artículos y noticias (lectura pública, publica el ADMINISTRADOR) |
 | 9 | Reseñas | `/api/v1/resenas` | Calificación 1 a 5 y comentario; solo quien compró, una vez por producto |
 | 10 | Favoritos | `/api/v1/favoritos` | Lista de deseos del usuario autenticado |
-| 11 | Cupones | `/api/v1/cupones` | Cupones de descuento: validación pública y administración |
+| 11 | Cupones | `/api/v1/cupones` | Cupones de descuento: validación pública y administración; `POST /ordenes` acepta `codigoCupon` y aplica el descuento |
 | 12 | Carrito | `/api/v1/carrito` | Carrito guardado en el servidor con las reglas de stock del checkout |
 | 13 | Pagos | `/api/v1/pagos` | Pasarela de pago simulada, historial y reembolsos |
 | 14 | Despachos | `/api/v1/despachos` | Cotización de envío y seguimiento de la orden |
@@ -144,7 +144,7 @@ La API está organizada en **16 microservicios** dentro del mismo proyecto Sprin
 mvn test
 ```
 
-Incluye pruebas del validador de RUN y pruebas de integración con MockMvc (catálogo público, login, permisos por rol, validaciones, regla de stock, contacto, productos con órdenes, perfil, cambio de contraseña y cancelación de órdenes). Resultado: 47 pruebas, 0 fallas (incluye pruebas unitarias de JwtService y de las reglas de negocio de productos y órdenes, y una prueba de integración por cada microservicio nuevo: blog, reseñas, favoritos, cupones, carrito, pagos, despachos, reportes, inventario y grupos de Swagger).
+Incluye pruebas del validador de RUN y pruebas de integración con MockMvc (catálogo público, login, permisos por rol, validaciones, regla de stock, contacto, productos con órdenes, perfil, cambio de contraseña y cancelación de órdenes). Resultado: 49 pruebas, 0 fallas (incluye pruebas unitarias de JwtService y de las reglas de negocio de productos y órdenes, entre ellas el descuento por cupón al crear una orden, y una prueba de integración por cada microservicio nuevo: blog, reseñas, favoritos, cupones, carrito, pagos, despachos, reportes, inventario y grupos de Swagger).
 
 ## Flujo de trabajo en Git
 

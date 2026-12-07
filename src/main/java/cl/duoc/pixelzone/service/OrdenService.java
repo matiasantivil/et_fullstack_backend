@@ -36,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>el precio se toma del servidor (precio de oferta si existe), nunca del cliente;</li>
  *   <li>el stock se descuenta en la misma transacción: si un producto falla, no se guarda nada;</li>
  *   <li>despacho a domicilio cuesta {@value #COSTO_DESPACHO} CLP, gratis desde {@value #ENVIO_GRATIS_DESDE} CLP; retiro en tienda es gratis;</li>
+ *   <li>un cupón válido (microservicio de Cupones) descuenta su porcentaje del subtotal; el envío se calcula sobre el subtotal sin descuento;</li>
  *   <li>el cliente puede cancelar su orden solo mientras está PAGADA (aún no enviada).</li>
  * </ul>
  */
@@ -49,11 +50,14 @@ public class OrdenService {
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ComunaRepository comunaRepository;
+    private final CuponService cuponService;
 
     public OrdenService(OrdenRepository ordenRepository,
                         ProductoRepository productoRepository,
                         UsuarioRepository usuarioRepository,
-                        ComunaRepository comunaRepository) {
+                        ComunaRepository comunaRepository,
+                        CuponService cuponService) {
+        this.cuponService = cuponService;
         this.ordenRepository = ordenRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
@@ -83,8 +87,15 @@ public class OrdenService {
         }
 
         BigDecimal envio = costoEnvio(metodoEntrega, total);
+        BigDecimal descuento = BigDecimal.ZERO;
+        if (request.tieneCupon()) {
+            var cupon = cuponService.validar(request.codigoCupon(), total);
+            descuento = cupon.descuento();
+            orden.setCodigoCupon(cupon.codigo());
+        }
+        orden.setDescuento(descuento);
         orden.setCostoEnvio(envio);
-        orden.setTotal(total.add(envio));
+        orden.setTotal(total.subtract(descuento).add(envio));
         return OrdenResponse.de(ordenRepository.save(orden));
     }
 

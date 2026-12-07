@@ -10,7 +10,8 @@ import java.util.List;
 /** Orden tal como la ve el frontend: datos del cliente, entrega, montos y detalle. */
 public record OrdenResponse(Long id, LocalDateTime fecha, String cliente, String correo, String direccionEnvio,
                             String comuna, EstadoOrden estado, MetodoEntrega metodoEntrega,
-                            BigDecimal subtotal, BigDecimal costoEnvio, BigDecimal total, List<Detalle> detalles) {
+                            BigDecimal subtotal, BigDecimal descuento, String codigoCupon,
+                            BigDecimal costoEnvio, BigDecimal total, List<Detalle> detalles) {
 
     public record Detalle(Long productoId, String codigo, String nombre, Integer cantidad,
                           BigDecimal precioUnitario, BigDecimal subtotal) {
@@ -23,9 +24,11 @@ public record OrdenResponse(Long id, LocalDateTime fecha, String cliente, String
                 d.getPrecioUnitario().multiply(BigDecimal.valueOf(d.getCantidad())))).toList();
         var u = o.getUsuario();
         BigDecimal envio = o.getCostoEnvio() != null ? o.getCostoEnvio() : BigDecimal.ZERO;
+        BigDecimal descuento = o.getDescuento() != null ? o.getDescuento() : BigDecimal.ZERO;
         MetodoEntrega metodo = o.getMetodoEntrega() != null ? o.getMetodoEntrega() : MetodoEntrega.DESPACHO;
         return new OrdenResponse(o.getId(), o.getFecha(), u.getNombre() + " " + u.getApellidos(), u.getCorreo(),
                 o.getDireccionEnvio(), o.getComuna() != null ? o.getComuna().getNombre() : null,
-                o.getEstado(), metodo, o.getTotal().subtract(envio), envio, o.getTotal(), detalles);
+                o.getEstado(), metodo, o.getTotal().subtract(envio).add(descuento), descuento, o.getCodigoCupon(),
+                envio, o.getTotal(), detalles);
     }
 }
