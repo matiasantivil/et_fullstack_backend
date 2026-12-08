@@ -156,16 +156,7 @@ Incluye pruebas del validador de RUN y pruebas de integración con MockMvc (cat�
 
 ## Documentación
 
-Documentos de entrega de la EFT, en el orden de los entregables:
-
-| N° | Documento |
-| --- | --- |
-| 1 | [ERS](docs/01-ERS-PixelZone.docx) |
-| 2 | [Manual de usuario](docs/02-Manual-de-usuario-PixelZone.docx) |
-| 3 | [Documento de cobertura del testing](docs/03-Cobertura-del-testing-PixelZone.docx) |
-| 4 | [Documentación de APIs](docs/04-Documentacion-de-APIs-PixelZone.docx) |
-| 5 | [Documento APIs e Integración](docs/05-APIs-e-Integracion-PixelZone.docx) |
-| 6 | [Verificación de cumplimiento](docs/06-Verificacion-de-cumplimiento-PixelZone.docx) |
+Los documentos de entrega de la EFT (ERS, Manual de usuario, Cobertura del testing, Documentación de APIs, APIs e Integración y Verificación de cumplimiento) se entregan aparte y no forman parte del repositorio.
 
 La tabla de ítems de la pauta (1.1 a 3.3) con su evidencia y las capturas está en el [índice del frontend](https://github.com/matiasantivil/et_fullstack_frontend/blob/main/docs/README.md). Swagger queda disponible en http://localhost:8080/swagger-ui.html con el backend en ejecución.
 
